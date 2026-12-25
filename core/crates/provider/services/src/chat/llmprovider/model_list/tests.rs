@@ -680,6 +680,62 @@ fn catalog_model_urls_preserve_provider_namespaces() {
     }
 }
 
+/// Reads prices, context and capabilities from TrustedRouter's public model list.
+#[test]
+fn trustedrouter_model_list_projects_catalog_metadata() {
+    let mut provider = test_provider("sk-test", "{}");
+    provider.providerType = ApiProviderType::TRUSTEDROUTER;
+    provider.endpoint = "https://api.trustedrouter.com/v1/chat/completions".to_string();
+    let operation = operit_model::ModelCatalog::ModelCatalog::provider("TRUSTEDROUTER")
+        .unwrap()
+        .operations
+        .into_iter()
+        .find(|operation| operation.operationType == "list_models")
+        .unwrap();
+    assert_eq!(
+        DiscoveryProtocol::for_provider(&provider.providerType)
+            .authenticated_url(&provider, &operation)
+            .unwrap(),
+        "https://api.trustedrouter.com/v1/models",
+    );
+    let response = serde_json::json!({ "object": "list", "data": [
+        {
+            "id": "anthropic/claude-sonnet-5.5",
+            "context_length": 1000000,
+            "architecture": { "input_modalities": ["text", "image"], "output_modalities": ["text"] },
+            "pricing": {
+                "prompt": "0.00000211",
+                "completion": "0.00001055",
+                "input_cache_read": "0.0000001055"
+            },
+            "supported_parameters": ["tools", "tool_choice", "max_tokens", "reasoning"]
+        },
+        {
+            "id": "mistralai/voxtral-mini-tts-3",
+            "context_length": null,
+            "architecture": { "input_modalities": ["text"], "output_modalities": ["speech"] },
+            "pricing": { "input_character": "0.000013715" },
+            "supported_parameters": []
+        }
+    ]});
+    let models = response::parse_items(
+        response::model_items(&response, &operation).unwrap(),
+        &operation,
+    )
+    .unwrap();
+    assert_eq!(models.len(), 2);
+    assert_eq!(models[0].modelId, "anthropic/claude-sonnet-5.5");
+    let pricing = models[0].pricing.as_ref().unwrap();
+    assert!((pricing.inputPricePerMillion - 2.11).abs() < 1e-9);
+    assert!((pricing.outputPricePerMillion - 10.55).abs() < 1e-9);
+    assert!(models[0].context.is_some());
+    let capabilities = models[0].capabilities.as_ref().unwrap();
+    assert!(capabilities.directImage && capabilities.toolCall);
+    assert!(models[1].pricing.is_none());
+    assert!(models[1].context.is_none());
+    assert!(!models[1].capabilities.as_ref().unwrap().toolCall);
+}
+
 /// Rejects malformed operation paths before they can produce a discovery request.
 #[test]
 fn catalog_model_urls_reject_invalid_operation_paths() {

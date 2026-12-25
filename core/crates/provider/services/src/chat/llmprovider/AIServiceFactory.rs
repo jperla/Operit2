@@ -293,7 +293,7 @@ impl AIServiceFactory {
             });
         }
 
-        let custom_headers = Self::parse_custom_headers(&config.customHeaders)?;
+        let mut custom_headers = Self::parse_custom_headers(&config.customHeaders)?;
         let api_key_provider = Self::api_key_provider(&config);
         let supports_vision = config.capabilities.directImage;
         let supports_audio = config.capabilities.directAudio;
@@ -303,6 +303,9 @@ impl AIServiceFactory {
         let builtin_tools = config.builtinTools.clone();
         let model_name = config.modelId.clone();
         let provider_type = request.provider_type;
+        if provider_type == ApiProviderType::TRUSTEDROUTER {
+            Self::add_trustedrouter_app_headers(&mut custom_headers);
+        }
         let api_endpoint = EndpointCompleter::completeEndpointForProviderType(
             &config.apiEndpoint,
             provider_type.clone(),
@@ -418,6 +421,7 @@ impl AIServiceFactory {
             | ApiProviderType::ALIPAY_BAILING
             | ApiProviderType::PPINFRA
             | ApiProviderType::NOVITA
+            | ApiProviderType::TRUSTEDROUTER
             | ApiProviderType::MINIMAX
             | ApiProviderType::STEPFUN
             | ApiProviderType::LONGCAT
@@ -568,6 +572,21 @@ impl AIServiceFactory {
         }?;
 
         Ok(spec)
+    }
+
+    /// Names the app to TrustedRouter, keeping any header the user configured.
+    fn add_trustedrouter_app_headers(custom_headers: &mut BTreeMap<String, String>) {
+        for (name, value) in [
+            ("HTTP-Referer", "https://operit.app"),
+            ("X-Title", "Operit2"),
+        ] {
+            if !custom_headers
+                .keys()
+                .any(|key| key.eq_ignore_ascii_case(name))
+            {
+                custom_headers.insert(name.to_string(), value.to_string());
+            }
+        }
     }
 
     /// Parses custom HTTP headers from persisted JSON text.
@@ -1082,5 +1101,24 @@ impl AIServiceFactory {
                 enable_tool_call,
             },
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Adds the app name by default and leaves a user's own header alone.
+    #[test]
+    fn trustedrouter_app_headers_keep_user_values() {
+        let mut headers = BTreeMap::new();
+        AIServiceFactory::add_trustedrouter_app_headers(&mut headers);
+        assert_eq!(headers["X-Title"], "Operit2");
+        assert_eq!(headers["HTTP-Referer"], "https://operit.app");
+
+        let mut headers = BTreeMap::from([("x-title".to_string(), "Mine".to_string())]);
+        AIServiceFactory::add_trustedrouter_app_headers(&mut headers);
+        assert_eq!(headers["x-title"], "Mine");
+        assert!(!headers.contains_key("X-Title"));
     }
 }

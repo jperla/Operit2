@@ -184,6 +184,7 @@ impl ApiPreferences {
             ApiProviderType::MISTRAL.name(),
             ApiProviderType::SILICONFLOW.name(),
             ApiProviderType::OPENROUTER.name(),
+            ApiProviderType::TRUSTEDROUTER.name(),
             ApiProviderType::OPENCODE.name(),
             ApiProviderType::FOUR_ROUTER.name(),
             ApiProviderType::NOUS_PORTAL.name(),

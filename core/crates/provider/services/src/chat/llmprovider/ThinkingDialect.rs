@@ -132,6 +132,7 @@ impl ThinkingDialect {
             | ApiProviderType::OTHER
             | ApiProviderType::PPINFRA
             | ApiProviderType::NOVITA
+            | ApiProviderType::TRUSTEDROUTER
             | ApiProviderType::FOUR_ROUTER
             | ApiProviderType::INFINIAI
             | ApiProviderType::MINIMAX => Some(Self::ChatEffort),

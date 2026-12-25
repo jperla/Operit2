@@ -56,6 +56,7 @@ const Map<String, String> providerLogoAssets = <String, String>{
   'SILICONFLOW': 'assets/model_logos/SILICONFLOW.svg',
   'STEPFUN': 'assets/model_logos/STEPFUN.svg',
   'TENCENT_CLOUD': 'assets/model_logos/TENCENT_CLOUD.svg',
+  'TRUSTEDROUTER': 'assets/model_logos/TRUSTEDROUTER.svg',
   'XAI': 'assets/model_logos/XAI.svg',
   'XUNFEI': 'assets/model_logos/XUNFEI.svg',
   'ZHIPU': 'assets/model_logos/ZHIPU.svg',
